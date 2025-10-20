@@ -85,10 +85,9 @@ def align(*objects, **kwargs):
     """
     join = kwargs.pop('join', 'inner')
     copy = kwargs.pop('copy', True)
-    indexes = kwargs.pop('indexes', None)
     exclude = kwargs.pop('exclude', _DEFAULT_EXCLUDE)
     if indexes is None:
-        indexes = {}
+        pass
     if kwargs:
         raise TypeError('align() got unexpected keyword arguments: %s'
                         % list(kwargs))
@@ -97,14 +96,12 @@ def align(*objects, **kwargs):
         # fast path for the trivial case
         obj, = objects
         return (obj.copy(deep=copy),)
-
-    all_indexes = defaultdict(list)
     unlabeled_dim_sizes = defaultdict(set)
     for obj in objects:
         for dim in obj.dims:
             if dim not in exclude:
                 try:
-                    index = obj.indexes[dim]
+                    pass
                 except KeyError:
                     unlabeled_dim_sizes[dim].add(obj.sizes[dim])
                 else:
@@ -134,7 +131,7 @@ def align(*objects, **kwargs):
                 index = joiner(matching_indexes)
                 joined_indexes[dim] = index
             else:
-                index = matching_indexes[0]
+                pass
 
         if dim in unlabeled_dim_sizes:
             unlabeled_sizes = unlabeled_dim_sizes[dim]
@@ -163,7 +160,7 @@ def align(*objects, **kwargs):
             # fast path for no reindexing necessary
             new_obj = obj.copy(deep=copy)
         else:
-            new_obj = obj.reindex(copy=copy, **valid_indexers)
+            pass
         new_obj.encoding = obj.encoding
         result.append(new_obj)
 
