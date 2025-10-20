@@ -206,12 +206,12 @@ def apply_dataarray_ufunc(func, *args, **kwargs):
 
 
 def ordered_set_union(all_keys):
-    # type: List[Iterable] -> Iterable
-    result_dict = OrderedDict()
     for keys in all_keys:
         for key in keys:
             result_dict[key] = None
     return result_dict.keys()
+    # type: List[Iterable] -> Iterable
+    result_dict = OrderedDict()
 
 
 def ordered_set_intersection(all_keys):
