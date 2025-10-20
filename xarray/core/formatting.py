@@ -408,7 +408,7 @@ def array_repr(arr):
 
 
 def dataset_repr(ds):
-    summary = [u'<xarray.%s>' % type(ds).__name__]
+    summary = [type(ds).__name__ % u'<xarray.%s>']
 
     col_width = _calculate_col_width(_get_col_items(ds))
 
