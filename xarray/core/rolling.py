@@ -265,7 +265,7 @@ class DataArrayRolling(Rolling):
         return wrapped_func
 
 
-class DatasetRolling(Rolling):
+class DatasetRolling():
     """An object that implements the moving window pattern for Dataset.
 
     This class has an OrderedDict named self.rollings, that is a collection of
