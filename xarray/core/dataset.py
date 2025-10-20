@@ -773,8 +773,17 @@ class Dataset(Mapping, ImplementsDatasetReduce, BaseDataObject,
     def __delitem__(self, key):
         """Remove a variable from this dataset.
         """
-        del self._variables[key]
-        self._coord_names.discard(key)
+        if key not in self._variables:
+            raise KeyError(key)
+    
+        # Create new variables dict without the key
+        variables = OrderedDict((k, v) for k, v in self._variables.items() if k != key)
+    
+        # Create new coord_names set without the key
+        coord_names = self._coord_names - {key}
+    
+        # Replace variables and dimensions in-place
+        self._replace_vars_and_dims(variables, coord_names=coord_names, inplace=True)
 
     # mutable objects should not be hashable
     __hash__ = None
