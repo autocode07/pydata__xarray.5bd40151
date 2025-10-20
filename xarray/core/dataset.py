@@ -380,11 +380,14 @@ class Dataset(Mapping, ImplementsDatasetReduce, BaseDataObject,
         object
         """
         variables, attributes = store.load()
+    
         if decoder:
             variables, attributes = decoder(variables, attributes)
-        obj = cls(variables, attrs=attributes)
-        obj._file_obj = store
-        return obj
+    
+        coord_names = set(store.get_dimensions())
+        dims = calculate_dimensions(variables)
+    
+        return cls._construct_direct(variables, coord_names, dims, attributes)
 
     @property
     def variables(self):
