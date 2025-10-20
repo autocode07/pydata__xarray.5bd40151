@@ -290,7 +290,7 @@ class _LocIndexer(object):
         return self.dataset.sel(**key)
 
 
-class Dataset(Mapping, ImplementsDatasetReduce, BaseDataObject,
+class Dataset(ImplementsDatasetReduce, BaseDataObject,
               formatting.ReprMixin):
     """A multi-dimensional, in memory, array database.
 
