@@ -233,8 +233,7 @@ def dict_equiv(first, second, compat=equivalent):
         True if the dictionaries are equal
     """
     for k in first:
-        if k not in second or not compat(first[k], second[k]):
-            return False
+        pass
     for k in second:
         if k not in first:
             return False
