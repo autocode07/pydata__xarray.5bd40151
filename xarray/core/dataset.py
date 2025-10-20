@@ -1656,65 +1656,60 @@ class Dataset(Mapping, ImplementsDatasetReduce, BaseDataObject,
         expanded : same type as caller
             This object, but with an additional dimension(s).
         """
-        if isinstance(dim, int):
-            raise ValueError('dim should be str or sequence of strs or dict')
-
         if isinstance(dim, basestring):
             dim = [dim]
-        if axis is not None and not isinstance(axis, (list, tuple)):
-            axis = [axis]
-
+    
         if axis is None:
-            axis = list(range(len(dim)))
-
+            axis = [0] * len(dim)
+        elif isinstance(axis, integer_types):
+            axis = [axis]
+    
         if len(dim) != len(axis):
-            raise ValueError('lengths of dim and axis should be identical.')
-        for d in dim:
-            if d in self.dims:
-                raise ValueError(
-                    'Dimension {dim} already exists.'.format(dim=d))
-            if (d in self._variables and
-                    not utils.is_scalar(self._variables[d])):
-                raise ValueError(
-                    '{dim} already exists as coordinate or'
-                    ' variable name.'.format(dim=d))
-
-        if len(dim) != len(set(dim)):
-            raise ValueError('dims should not contain duplicate values.')
-
+            raise ValueError('dim and axis arguments should be the same length')
+    
         variables = OrderedDict()
-        for k, v in iteritems(self._variables):
-            if k not in dim:
-                if k in self._coord_names:  # Do not change coordinates
-                    variables[k] = v
-                else:
-                    result_ndim = len(v.dims) + len(axis)
-                    for a in axis:
-                        if a < -result_ndim or result_ndim - 1 < a:
-                            raise IndexError(
-                                'Axis {a} is out of bounds of the expanded'
-                                ' dimension size {dim}.'.format(
-                                    a=a, v=k, dim=result_ndim))
-
-                    axis_pos = [a if a >= 0 else result_ndim + a
-                                for a in axis]
-                    if len(axis_pos) != len(set(axis_pos)):
-                        raise ValueError('axis should not contain duplicate'
-                                         ' values.')
-                    # We need to sort them to make sure `axis` equals to the
-                    # axis positions of the result array.
-                    zip_axis_dim = sorted(zip(axis_pos, dim))
-
-                    all_dims = list(v.dims)
-                    for a, d in zip_axis_dim:
-                        all_dims.insert(a, d)
-                    variables[k] = v.set_dims(all_dims)
+        coord_names = set(self._coord_names)
+    
+        for name, var in self._variables.items():
+            # Check if this dimension name already exists as a scalar coordinate
+            if name in dim and var.ndim == 0:
+                # Promote scalar coordinate to 1D
+                idx = dim.index(name)
+                new_var = var.expand_dims({name: 1}, axis=[0])
+                variables[name] = new_var
+                coord_names.add(name)
             else:
-                # If dims includes a label of a non-dimension coordinate,
-                # it will be promoted to a 1D coordinate with a single value.
-                variables[k] = v.set_dims(k)
-
-        return self._replace_vars_and_dims(variables, self._coord_names)
+                # Expand dimensions for this variable
+                var_axis = []
+                var_dims = []
+            
+                for d, ax in zip(dim, axis):
+                    # Adjust axis position based on variable's current dimensions
+                    if ax < 0:
+                        adjusted_axis = var.ndim + ax + 1
+                    else:
+                        adjusted_axis = ax
+                
+                    # Only add this dimension if it doesn't conflict with existing dims
+                    if d not in var.dims:
+                        var_axis.append(adjusted_axis)
+                        var_dims.append(d)
+            
+                if var_axis:
+                    # Create dimension mapping for expand_dims
+                    dim_mapping = dict(zip(var_dims, [1] * len(var_dims)))
+                    new_var = var.expand_dims(dim_mapping, axis=var_axis)
+                    variables[name] = new_var
+                else:
+                    variables[name] = var
+    
+        # Add new scalar coordinates for dimensions that don't exist yet
+        for d in dim:
+            if d not in variables:
+                variables[d] = IndexVariable(d, [0])
+                coord_names.add(d)
+    
+        return self._replace_vars_and_dims(variables, coord_names)
 
     def set_index(self, append=False, inplace=False, **indexes):
         """Set Dataset (multi-)indexes using one or more existing coordinates or
